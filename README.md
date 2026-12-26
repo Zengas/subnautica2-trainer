@@ -40,7 +40,6 @@ Made for and tested on game version **0.2.0.2-142521**. The game shows its versi
 - All options go off when the game closes.
 - Antivirus programs may flag the trainer, because it changes another program's memory and is not signed.
 - A game update can stop some or all options working.
-- Not tested yet: closing the trainer while options are on and the game is running, and reopening it after it was force-closed.
 
 ## Build
 
@@ -53,6 +52,10 @@ Run `build.ps1` in PowerShell on 64-bit Windows. It uses the C# compiler include
 - `src/Engine.cs` holds the 17 options and puts the original values back when they are switched off.
 - `src/Program.cs` and `src/Window.xaml` are the window and the hotkeys.
 
-After testing on a new game version, update `GameVersion` in `src/Program.cs`.
+## After a game update
+
+[docs/UPDATING.md](docs/UPDATING.md) explains step by step how to find out what an update broke, fix it, test it and release it.
+[docs/GAME-NOTES.md](docs/GAME-NOTES.md) holds what was learned about the game. The scripts for it are in `tools`, with a record of the
+version the trainer was last tested on in `tools/baseline`.
 
 This is an unofficial fan project, not connected to the makers of Subnautica 2.
