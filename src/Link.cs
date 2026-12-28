@@ -27,6 +27,9 @@ namespace SN2Trainer
         public ulong Notes { get { return region + 0x2200; } }      // values to restore; survives a trainer crash
         public ulong Journal { get { return region + 0x4000; } }
         public const int JournalMax = 680;
+        public ulong Text { get { return region + 0x3000; } }            // room for one text argument
+        public ulong BaseJournal { get { return region + 0x7000; } }     // the same for base building times
+        public const int BaseJournalMax = 500;
         public bool TookOver;
 
         public Link(Memory mem) { m = mem; }

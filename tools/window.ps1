@@ -1,7 +1,7 @@
 # Works the trainer window from a script, for tests.
 #   .\window.ps1 -start
 #   .\window.ps1 -flip "Unlimited health;Instant scan" -shot window.png
-#   .\window.ps1 -flip all        flips all 17
+#   .\window.ps1 -flip all        flips all 19
 #   .\window.ps1 -close
 param([string]$flip = "", [string]$shot = "", [switch]$start, [switch]$close)
 $title = "Subnautica 2 trainer (Steam version)"

@@ -23,12 +23,18 @@ FIELDS = [
     ('UWEHealthAttributeSet', 'Radiation', 'radiation'), ('UWEHealthAttributeSet', 'RadiationAbsorbed', 'radiation'),
     ('UWEHealthAttributeSet', 'InternalTemperature', 'body temperature'),
     ('UWEMechanicalAttributeSet', 'ScanSpeedScalar', 'instant scan'),
-    ('UWEMovementAttributeSet', 'MaxWalkSpeed', 'movement speed'), ('UWEMovementAttributeSet', 'MaxSwimSpeed', 'movement speed'),
+    ('UWEMovementAttributeSet', 'MaxWalkSpeed', 'player speed'), ('UWEMovementAttributeSet', 'MaxSwimSpeed', 'player speed'),
+    ('SN2PossessableVehicle', 'Pilot', 'everything while in a vehicle'), ('SN2Tadpole', 'CurrentChassis', 'Tadpole speed'),
+    ('SN2BaseCharacter', 'UWEAbilitySystemComponent', 'Tadpole speed'), ('Character', 'CharacterMovement', 'Tadpole speed'),
+    ('CharacterMovementComponent', 'MaxSwimSpeed', 'Tadpole speed'), ('CharacterMovementComponent', 'MaxWalkSpeed', 'Tadpole speed'),
+    ('UWESubmersibleMovementComponent', 'MaxClimbSpeed', 'Tadpole speed'),
     ('GameplayAttributeData', 'BaseValue', 'all values'), ('GameplayAttributeData', 'CurrentValue', 'all values'),
     ('UWEGameConfigSettings', 'PowerConfigSettings', 'facility power'), ('UWEPowerConfigSettings', 'bEnableUnlimitedPower', 'facility power'),
     ('UWEGameConfigSettings', 'CraftingSettings', 'easy crafting'), ('UWECraftingSettings', 'bEnableNoCost', 'easy crafting'),
     ('UWEGameConfigSettings', 'StorySettings', 'databank'), ('UWEStorySettings', 'bUnlockAllDatabankEntries', 'databank'),
     ('UWECraftingRecipe', 'CraftingTime', 'instant crafting, instant building'), ('SN2BuilderConstructActionData', 'Recipe', 'instant building'),
+    ('UWESculpturalBaseModuleSettings', 'BrushTypeSettings', 'instant building'), ('UWEBrushTypeSettings', 'TimePerCell', 'instant building'),
+    ('AutoSN2Settings', 'ConstructSettings', 'instant building'), ('ConstructSettings', 'ConstructFinishDuration', 'instant building'),
     ('UWEInventoryComponent', 'MaxItems', '100 slots'), ('UWETimeOfDayComponent', 'WorldTimeAtTimeFrozen', 'freeze daytime'),
 ]
 FUNCTIONS = [
@@ -37,13 +43,14 @@ FUNCTIONS = [
     ('UWEInventoryComponent.SetMaxItems', '100 slots'), ('UWEInventoryComponent.NumItems', '100 slots'),
     ('UWETimeOfDayComponent.SetTimeOfDay', 'freeze daytime'), ('UWETimeOfDayComponent.FreezeTime', 'freeze daytime'),
     ('UWEMechanicalSetComponent.SetScanSpeedScalar', 'instant scan'),
-    ('UWEMovementSetComponent.SetBaseSwimSpeed', 'movement speed'), ('UWEMovementSetComponent.SetBaseWalkSpeed', 'movement speed'),
+    ('KismetSystemLibrary.ExecuteConsoleCommand', 'clear water'), ('KismetSystemLibrary.GetConsoleVariableIntValue', 'clear water'),
+    ('UWEMovementSetComponent.SetBaseSwimSpeed', 'player speed'), ('UWEMovementSetComponent.SetBaseWalkSpeed', 'player speed'),
 ]
 TAGS = [('Cheat.GodMode', 'health'), ('Cheat.NoStarve', 'food'), ('Cheat.NoDehydrate', 'water'), ('Cheat.NoSuffocate', 'oxygen'),
         ('DamageImmunity.Radiation', 'radiation'), ('DamageImmunity.Heat', 'body temperature'), ('DamageImmunity.Cold', 'body temperature'),
         ('Cheat.UnlimitedBattery', 'tool energy'), ('Cheat.UnlockRecipes', 'blueprints')]
 IN_SAVE = [('player', 'UWEAbilitySystemComponent', ALL), ('player', 'InventoryComponent', '100 slots'), ('player', 'MechanicalSetComponent', 'instant scan'),
-           ('player', 'MovementSetComponent', 'movement speed'), ('player', 'SurvivalSetComponent', ALL),
+           ('player', 'MovementSetComponent', 'player speed'), ('player', 'SurvivalSetComponent', ALL),
            ('game state', 'GameConfigComponent', ALL), ('game state', 'TimeOfDayComponent', 'freeze daytime'), ('game state', 'GlobalGameplayTags', 'blueprints')]
 
 saving = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == '--save' else None

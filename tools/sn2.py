@@ -198,6 +198,7 @@ def player():
     a = addr(value(world(), 'OwningGameInstance'), 'LocalPlayers')
     p = u64(u64(a)) if a and i32(a + 8) > 0 else 0
     pawn = value(value(p, 'PlayerController'), 'AcknowledgedPawn')
+    pawn = value(pawn, 'Pilot') or pawn          # in a vehicle
     return pawn if addr(pawn, 'SurvivalSetComponent') else 0
 
 

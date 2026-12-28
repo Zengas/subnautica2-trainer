@@ -2,29 +2,33 @@
   Width="880" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
   WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" FontFamily="Bahnschrift, Segoe UI" FontSize="14.5" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
  <Window.Resources>
-  <SolidColorBrush x:Key="Hull" Color="#E3E9EB"/><SolidColorBrush x:Key="Seam" Color="#C3CED2"/><SolidColorBrush x:Key="Ink" Color="#17323E"/>
-  <SolidColorBrush x:Key="Soft" Color="#4E6873"/><SolidColorBrush x:Key="Orange" Color="#D9601A"/><SolidColorBrush x:Key="Glow" Color="#7DE6E4"/>
-  <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="13" RadiusY="13" Stroke="#17323E" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+  <SolidColorBrush x:Key="Hull" Color="#061824"/><SolidColorBrush x:Key="Seam" Color="#2D6476"/><SolidColorBrush x:Key="Ink" Color="#F2F8FA"/>
+  <SolidColorBrush x:Key="Soft" Color="#A9CDD6"/><SolidColorBrush x:Key="Orange" Color="#D9601A"/><SolidColorBrush x:Key="Glow" Color="#7DE6E4"/>
+  <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-3" RadiusX="13" RadiusY="13" Stroke="#7DE6E4" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="Switch" TargetType="ToggleButton"><Setter Property="Width" Value="46"/><Setter Property="Height" Value="22"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Grid Background="Transparent">
-     <Border x:Name="track" CornerRadius="11" Background="#B4C2C7"/><Border x:Name="knob" Width="16" Height="16" CornerRadius="8" Background="White" HorizontalAlignment="Left" Margin="3,0"/></Grid>
+     <Border x:Name="track" CornerRadius="11" Background="#5B7F8D"/><Border x:Name="knob" Width="16" Height="16" CornerRadius="8" Background="White" HorizontalAlignment="Left" Margin="3,0"/></Grid>
      <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="track" Property="Background" Value="{StaticResource Orange}"/><Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/></Trigger></ControlTemplate.Triggers>
    </ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="Plain" TargetType="Button"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#C3CED2"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2D6476"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="Grip" TargetType="Thumb"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Width="10" Height="18" CornerRadius="3" Background="{StaticResource Ink}"/></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="Clear" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
-  <Style TargetType="Slider"><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Height="22" Background="Transparent"><Border Height="4" CornerRadius="2" Background="#B4C2C7"/>
+  <Style TargetType="Slider"><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Height="22" Background="Transparent"><Border Height="4" CornerRadius="2" Background="#A9CDD6"/>
     <Track x:Name="PART_Track"><Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Clear}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton><Track.Thumb><Thumb Style="{StaticResource Grip}"/></Track.Thumb><Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Clear}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton></Track></Grid></ControlTemplate></Setter.Value></Setter></Style>
+  <Style TargetType="ToolTip"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#0A3B50" CornerRadius="8" Padding="12,8" MaxWidth="340"><TextBlock Text="{TemplateBinding Content}" Foreground="White" FontSize="13.5" TextWrapping="Wrap"/></Border></ControlTemplate></Setter.Value></Setter></Style>
  </Window.Resources>
  <Border CornerRadius="16" Background="{StaticResource Hull}" BorderBrush="{StaticResource Seam}" BorderThickness="1">
-  <Grid><Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="256"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="256"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Border Grid.RowSpan="2" Grid.ColumnSpan="2" CornerRadius="15"><Border.Background><ImageBrush x:Name="Picture" Stretch="UniformToFill"/></Border.Background></Border>
+   <Border Grid.RowSpan="2" Grid.ColumnSpan="2" CornerRadius="15"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35"><GradientStop Color="#F0082536" Offset="0"/><GradientStop Color="#D0082A3C" Offset="0.45"/><GradientStop Color="#800A3B50" Offset="0.8"/><GradientStop Color="#900F6276" Offset="1"/></LinearGradientBrush></Border.Background></Border>
    <Grid x:Name="Bar" Grid.ColumnSpan="2" Background="Transparent">
     <TextBlock x:Name="Heading" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" Margin="22,4,0,0"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,12,0"><Button x:Name="Min" Style="{StaticResource Plain}" Width="34" Height="28" Content="&#x2013;" AutomationProperties.Name="Minimize"/><Button x:Name="Quit" Style="{StaticResource Plain}" Width="34" Height="28" Content="&#x2715;" AutomationProperties.Name="Close"/></StackPanel>
    </Grid>
-   <Border Grid.Row="1" CornerRadius="12" Margin="14,4,6,14"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#0F6276" Offset="0"/><GradientStop Color="#0A3B50" Offset="0.55"/><GradientStop Color="#082536" Offset="1"/></LinearGradientBrush></Border.Background>
+   <Border Grid.Row="1" CornerRadius="12" Margin="14,4,6,14"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#C00F6276" Offset="0"/><GradientStop Color="#C00A3B50" Offset="0.55"/><GradientStop Color="#C0082536" Offset="1"/></LinearGradientBrush></Border.Background>
     <DockPanel Margin="18,20,18,16">
      <StackPanel DockPanel.Dock="Bottom">
       <TextBlock x:Name="GameLine" Foreground="White" FontSize="15" TextWrapping="Wrap"/><TextBlock x:Name="VersionLine" Foreground="White" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/><TextBlock x:Name="GameDetail" Foreground="#A9CDD6" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>

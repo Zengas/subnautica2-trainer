@@ -64,7 +64,9 @@ before putting it in the trainer.
 `tools/state.py` prints what the options change. Run it before, with everything on, and with everything off again: only oxygen, food,
 water and health may differ at the end. `tools/window.ps1` works the trainer from a script (`-start`, `-flip all`, `-shot`, `-close`).
 
-- [ ] All 17 switch on, and off again.
+- [ ] All 19 switch on, and off again.
+- [ ] Each beeps once when switched on (high) and once when switched off (low), by hotkey and by click. No beeps when the game closes.
+- [ ] Hotkeys run in order from the top of the window to the bottom, whatever the group. A new option in the middle moves the later ones up by one (`Program.cs` and the README table).
 - [ ] Each does its job in play: take damage, wait for hunger, use a tool, craft, build, scan, open the inventory and the databank.
 - [ ] Reload a save made with everything on. Nothing may stay on, except blueprints and frozen time, which clear when the trainer is open.
 - [ ] After that, `PERMANENT recipe unlock` in `state.py` is still 0 and the locked blueprints are locked again.
@@ -75,6 +77,6 @@ water and health may differ at the end. `tools/window.ps1` works the trainer fro
 ## 6. Release
 
 1. Set `GameVersion` in `src/Program.cs` and the version in `README.md`. The game shows it in the bottom-left corner of the main menu.
-2. Raise `AssemblyVersion` in `src/Program.cs`.
+2. Raise `Version` in `src/Program.cs`.
 3. With a save loaded and the trainer closed: `python tools\check.py --save <game version>`.
 4. Run `build.ps1`, commit, push, and publish the exe in a zip as a new GitHub release.

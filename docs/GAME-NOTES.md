@@ -24,7 +24,7 @@ These places in the code: `src/Memory.cs`, `src/Link.cs`, `Val` and `Hold` in `s
     player (BP_Character_01_C)      UWEAbilitySystemComponent.SpawnedAttributes = the attribute sets
                                     InventoryComponent, MechanicalSetComponent, MovementSetComponent, SurvivalSetComponent
 
-In a vehicle the controlled object can be something else, so the trainer keeps the last character while it still exists.
+In a vehicle the controlled object is the vehicle, and its `Pilot` is the character.
 
 ## How each option works
 
@@ -35,12 +35,15 @@ In a vehicle the controlled object can be something else, so the trainer keeps t
 | Body temperature | Tags `DamageImmunity.Heat` and `DamageImmunity.Cold`; `InternalTemperature` held at 20 |
 | Tool energy | Tag `Cheat.UnlimitedBattery` |
 | Facility power, easy crafting, databank | One byte each in `GameSettings`, which the game reads directly |
-| Instant crafting and building | `CraftingTime` of the recipes set to 0.01. Base pieces are the recipes that `SN2BuilderConstructActionData.Recipe` points to |
+| Instant crafting and building | `CraftingTime` of the recipes set to 0.01. Base pieces are the recipes that `SN2BuilderConstructActionData.Recipe` points to. A fabricator never takes less than 0.1 s |
+| Instant building, base structure | Rooms, hatches, ladders and docks have no recipe time (their recipes are menu duplicates). `BrushTypeSettings` in the default `UWESculpturalBaseModuleSettings` has a `TimePerCell` for each kind. `ConstructFinishDuration` in the default `AutoSN2Settings` is the last step of every build. A piece copies its time when it is placed |
 | Instant scan | `SetScanSpeedScalar(100)`, normal is 1 |
 | 100 slots | `SetMaxItems(100)`, normal depends on the player's equipment |
 | Blueprints | Tag `Cheat.UnlockRecipes` on the game state with `AddGlobalTag` |
 | Freeze daytime | `SetTimeOfDay(hour / 24)`, then `FreezeTime(true)` |
-| Movement speed | `SetBaseWalkSpeed` and `SetBaseSwimSpeed`. Fins add a fixed bonus to the current value, so calculate from the base value |
+| Player speed | `SetBaseWalkSpeed` and `SetBaseSwimSpeed`. Fins add a fixed bonus to the current value, so calculate from the base value |
+| Clear water | Console variable `r.Fog` 0 with `ExecuteConsoleCommand`, normal 1. The game's own `r.UWEFog` makes hardly any difference |
+| Tadpole speed (Set move speed) | `MaxSwimSpeed`, `MaxWalkSpeed` and `MaxClimbSpeed` in its `CharacterMovement`, held at factor x the Tadpole's own attributes (climbing: x the class default). Changing the base attribute is not enough: the ScoutRay chassis adds 200, but the Seafrog replaces the values |
 
 ## Traps
 

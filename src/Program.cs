@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Media;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -10,11 +12,13 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using Path = System.Windows.Shapes.Path;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle(SN2Trainer.Program.Name)]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion(SN2Trainer.Program.Version + ".0")]
 
 namespace SN2Trainer
 {
@@ -27,7 +31,8 @@ namespace SN2Trainer
 
     static class Program
     {
-        public const string Name = "Subnautica 2 trainer (Steam version)";
+        public const string Version = "1.0.2";
+        public const string Name = "Subnautica 2 trainer (Steam version) v" + Version;
         // The version this trainer was made for and tested on, as the game's main menu shows it.
         const string GameVersion = "0.2.0.2-142521";
 
@@ -37,28 +42,30 @@ namespace SN2Trainer
 
         static readonly object[] List = {
             "Player",
-            new Row(Opt.Health, "Num 1", 0x61, false, "Unlimited health", "Your health is refilled and nothing can hurt you."),
-            new Row(Opt.Food, "Num 2", 0x62, false, "Unlimited food", "Your food stays full."),
-            new Row(Opt.Water, "Num 3", 0x63, false, "Unlimited water", "Your water stays full."),
-            new Row(Opt.Oxygen, "Num 4", 0x64, false, "Unlimited oxygen", "Your oxygen stays full."),
-            new Row(Opt.Radiation, "Num 5", 0x65, false, "No radiation", "Radiation does not build up or harm you."),
-            new Row(Opt.Temperature, "Num 6", 0x66, false, "Stable body temperature", "Heat and cold do not harm you."),
-            new Row(Opt.ToolEnergy, "Num 7", 0x67, false, "Unlimited tool energy", "Tools do not use battery."),
-            new Row(Opt.FacilityPower, "Num 8", 0x68, false, "Unlimited facility power", "Base machines work without power."),
-            new Row(Opt.InstantCraft, "Num 9", 0x69, false, "Instant crafting", "Switch on before you start crafting."),
-            new Row(Opt.InstantBuild, "Num 0", 0x60, false, "Instant building", "Base pieces finish at once."),
-            new Row(Opt.FreeCraft, "Num .", 0x6E, false, "Easy crafting and building", "Craft and build without the materials."),
-            new Row(Opt.InstantScan, "Ctrl+Num 1", 0x61, true, "Instant scan", "Scans finish at once."),
+            new Row(Opt.Health, "Num 1", 0x61, false, "Unlimited health", "Keeps your health full and stops all damage to you."),
+            new Row(Opt.Food, "Num 2", 0x62, false, "Unlimited food", "Keeps your food full, so you never get hungry."),
+            new Row(Opt.Water, "Num 3", 0x63, false, "Unlimited water", "Keeps your water full, so you never get thirsty."),
+            new Row(Opt.Oxygen, "Num 4", 0x64, false, "Unlimited oxygen", "Keeps your oxygen full, so you can stay under water as long as you like."),
+            new Row(Opt.Radiation, "Num 5", 0x65, false, "No radiation", "Removes radiation from your body and stops it from harming you."),
+            new Row(Opt.Temperature, "Num 6", 0x66, false, "Stable body temperature", "Keeps your body at a normal temperature, so heat and cold do not harm you."),
+            new Row(Opt.ToolEnergy, "Num 7", 0x67, false, "Unlimited tool energy", "Your hand tools work without using up their battery."),
+            new Row(Opt.FacilityPower, "Num 8", 0x68, false, "Unlimited facility power", "Base machines work even when the base has no power."),
+            new Row(Opt.InstantCraft, "Num 9", 0x69, false, "Instant crafting (fabricator)", "Fabricators and other crafting machines finish items at once. Switch it on before you start crafting. You still need the materials."),
+            new Row(Opt.InstantBuild, "Num 0", 0x60, false, "Instant building (hand tool)", "Everything you build with the builder tool finishes at once, and so does taking it apart. Switch it on before you place the piece. You still need the materials."),
+            new Row(Opt.FreeCraft, "Num .", 0x6E, false, "Easy crafting & building (no cost)", "Lets you craft items and build base pieces without having the materials."),
+            new Row(Opt.InstantScan, "Ctrl+Num 1", 0x61, true, "Instant scan", "The scanner finishes at once."),
             "Inventory",
-            new Row(Opt.Inventory, "Ctrl+Num 2", 0x62, true, "Unlimited inventory (100 slots)", "Get back to your normal number of items before switching this off."),
+            new Row(Opt.Inventory, "Ctrl+Num 2", 0x62, true, "Unlimited inventory (100 slots)", "Gives you 100 inventory slots. Before you switch it off, get back to your normal number of items."),
             "Game",
-            new Row(Opt.Blueprints, "Ctrl+Num 3", 0x63, true, "Unlock all blueprints", "Switch it off before you save and quit. If you forget, open the trainer next time and it is cleared."),
-            new Row(Opt.Databank, "Ctrl+Num 4", 0x64, true, "Unlock all databank entries", "Only while it is on. Shows when you reopen the databank."),
-            new Row(Opt.FreezeTime, "Ctrl+Num 5", 0x65, true, "Freeze daytime at hour", "Stops the day at the hour you pick. Switch it off before you save and quit, or open the trainer next time to clear it."),
+            new Row(Opt.Blueprints, "Ctrl+Num 3", 0x63, true, "Unlock all blueprints", "Lets you craft and build everything, including what you have not discovered yet. Switch it off before you save and quit. If you forget, open the trainer next time and it is cleared."),
+            new Row(Opt.Databank, "Ctrl+Num 4", 0x64, true, "Unlock all databank entries", "Shows every databank entry while it is on. Reopen the databank to see them."),
+            new Row(Opt.FreezeTime, "Ctrl+Num 5", 0x65, true, "Freeze daytime at hour", "Sets the time of day to the hour on the slider and stops the clock there. Switch it off before you save and quit, or open the trainer next time to clear it."),
+            new Row(Opt.ClearWater, "Ctrl+Num 6", 0x66, true, "Clear water (no fog)", "Removes the murk from the water, so you can see far away. Where there is nothing to see, the background turns dark. It only changes the picture, not the game."),
             "Movement",
-            new Row(Opt.Speed, "Ctrl+Num 6", 0x66, true, "Movement speed", "Walking and swimming.") };
+            new Row(Opt.Speed, "Ctrl+Num 7", 0x67, true, "Set player speed", "Changes how fast you walk and swim. 1.0x is normal. Vehicles are not affected."),
+            new Row(Opt.TadpoleSpeed, "Ctrl+Num 8", 0x68, true, "Set move speed (tadpole)", "Changes how fast the Tadpole moves, with any chassis. 1.0x is normal. Your own speed is not affected.") };
 
-        static Window w; static Engine engine; static readonly List<Row> rows = new List<Row>(); static bool homeDown; static DateTime noteUntil;
+        static Window w; static Engine engine; static readonly List<Row> rows = new List<Row>(); static bool homeDown, refreshing; static DateTime noteUntil;
         static readonly Dictionary<string, Border> fills = new Dictionary<string, Border>(); static readonly Dictionary<string, TextBlock> nums = new Dictionary<string, TextBlock>();
 
         static T Get<T>(string n) where T : class { return w.FindName(n) as T; }
@@ -72,6 +79,7 @@ namespace SN2Trainer
             {
                 if (!mine) { MessageBox.Show("The trainer is already open.", Name); return; }
                 using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Window.xaml")) w = (Window)XamlReader.Load(s);
+                ShowPicture();
                 engine = new Engine();
                 engine.Notice += t => w.Dispatcher.BeginInvoke(new Action(() => ShowNote(t)));
                 Build();
@@ -89,6 +97,12 @@ namespace SN2Trainer
             }
         }
 
+        static void ShowPicture()
+        {
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("background.jpg"))
+                Get<ImageBrush>("Picture").ImageSource = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        }
+
         static void Build()
         {
             var panel = Get<StackPanel>("Rows"); bool firstHead = true;
@@ -102,6 +116,7 @@ namespace SN2Trainer
                 }
                 var r = (Row)item; rows.Add(r);
                 var g = new Grid { Height = 30, ToolTip = r.Tip, Background = Brushes.Transparent };
+                ToolTipService.SetInitialShowDelay(g, 250); ToolTipService.SetShowDuration(g, 60000); ToolTipService.SetShowOnDisabled(g, true);
                 foreach (var x in new[] { 104.0, 0, 190, 58 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = x == 0 ? new GridLength(1, GridUnitType.Star) : new GridLength(x) });
                 r.KeyText = new TextBlock { Text = r.Keys, Foreground = Res("Soft"), VerticalAlignment = VerticalAlignment.Center };
                 r.Label = new TextBlock { Text = r.Name, Foreground = Res("Ink"), VerticalAlignment = VerticalAlignment.Center };
@@ -110,11 +125,12 @@ namespace SN2Trainer
                 Grid.SetColumn(r.Label, 1); Grid.SetColumn(r.Switch, 3);
                 g.Children.Add(r.KeyText); g.Children.Add(r.Label); g.Children.Add(r.Switch);
                 var row = r;
-                r.Switch.Checked += (a, e) => engine.Want[(int)row.Opt] = true;
-                r.Switch.Unchecked += (a, e) => engine.Want[(int)row.Opt] = false;
+                r.Switch.Checked += (a, e) => { engine.Want[(int)row.Opt] = true; Beep(onSound); };
+                r.Switch.Unchecked += (a, e) => { engine.Want[(int)row.Opt] = false; Beep(offSound); };
                 g.MouseLeftButtonUp += (a, e) => { if (!(e.OriginalSource is Thumb)) Flip(row); };
-                if (r.Opt == Opt.FreezeTime) AddSlider(g, 0, 23, 1, 12, v => { engine.Hour = (int)v; return ((int)v).ToString("00") + ":00"; });
-                if (r.Opt == Opt.Speed) AddSlider(g, 0.1, 16, 0.1, 2, v => { engine.SpeedFactor = (float)Math.Round(v, 1); return Math.Round(v, 1).ToString("0.0") + "x"; });
+                if (r.Opt == Opt.FreezeTime) AddSlider(g, "Hour", 0, 23, 1, 12, v => { engine.Hour = (int)v; return ((int)v).ToString("00") + ":00"; });
+                if (r.Opt == Opt.Speed) AddSlider(g, r.Name, 0.1, 16, 0.1, 2, v => { engine.SpeedFactor = (float)Math.Round(v, 1); return Math.Round(v, 1).ToString("0.0") + "x"; });
+                if (r.Opt == Opt.TadpoleSpeed) AddSlider(g, r.Name, 0.1, 16, 0.1, 2, v => { engine.TadpoleFactor = (float)Math.Round(v, 1); return Math.Round(v, 1).ToString("0.0") + "x"; });
                 panel.Children.Add(g);
             }
             foreach (var b in new[] { new[] { "Health", "#F0705A" }, new[] { "Food", "#F2A33A" }, new[] { "Water", "#6DB8F2" } })
@@ -128,18 +144,30 @@ namespace SN2Trainer
                 Get<StackPanel>("Bars").Children.Add(d); Get<StackPanel>("Bars").Children.Add(track);
             }
         }
-        static void AddSlider(Grid g, double min, double max, double step, double start, Func<double, string> set)
+        static void AddSlider(Grid g, string name, double min, double max, double step, double start, Func<double, string> set)
         {
             var d = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
             var t = new TextBlock { Width = 50, TextAlignment = TextAlignment.Right, Foreground = Res("Ink"), VerticalAlignment = VerticalAlignment.Center, Text = set(start) };
             var s = new Slider { Minimum = min, Maximum = max, SmallChange = step, LargeChange = step, TickFrequency = step, IsSnapToTickEnabled = true, Value = start, IsMoveToPointEnabled = true };
-            AutomationProperties.SetName(s, min == 0 ? "Hour" : "Speed");
+            AutomationProperties.SetName(s, name);
             s.ValueChanged += (a, e) => t.Text = set(e.NewValue);
             d.MouseLeftButtonUp += (a, e) => e.Handled = true;
             DockPanel.SetDock(t, Dock.Right); d.Children.Add(t); d.Children.Add(s); Grid.SetColumn(d, 2); g.Children.Add(d);
         }
         static void Flip(Row r) { if (engine.Status.Phase == Phase.NoGame) return; bool v = !engine.Want[(int)r.Opt]; engine.Want[(int)r.Opt] = v; r.Switch.IsChecked = v; }
         static void ShowNote(string t) { Get<TextBlock>("Note").Text = t; Get<Border>("NoteBox").Visibility = Visibility.Visible; noteUntil = DateTime.Now.AddSeconds(12); }
+
+        // A short beep when an option is switched by hand: high for on, low for off. Silent when the trainer switches it, such as when the game closes.
+        static readonly SoundPlayer onSound = Tone(1047), offSound = Tone(622);
+        static void Beep(SoundPlayer p) { if (!refreshing) try { p.Play(); } catch (Exception) { } }
+        static SoundPlayer Tone(double hz)
+        {
+            const int rate = 44100, n = rate * 9 / 100; var s = new MemoryStream(); var b = new BinaryWriter(s);
+            b.Write(new[] { 'R', 'I', 'F', 'F' }); b.Write(36 + n * 2); b.Write("WAVEfmt ".ToCharArray()); b.Write(16); b.Write((short)1); b.Write((short)1);
+            b.Write(rate); b.Write(rate * 2); b.Write((short)2); b.Write((short)16); b.Write("data".ToCharArray()); b.Write(n * 2);
+            for (int i = 0; i < n; i++) b.Write((short)(6000 * Math.Min(1, i / 200.0) * Math.Pow(1 - (double)i / n, 2) * Math.Sin(2 * Math.PI * hz * i / rate)));
+            s.Position = 0; var p = new SoundPlayer(s); p.Load(); return p;
+        }
 
         static bool Held(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
         // Hotkeys only count while the game or the trainer is in front, so typing elsewhere is safe.
@@ -168,7 +196,7 @@ namespace SN2Trainer
             bool play = s.Phase == Phase.Playing;
             foreach (var r in rows)
             {
-                bool want = engine.Want[(int)r.Opt]; r.Switch.IsChecked = want;
+                bool want = engine.Want[(int)r.Opt]; refreshing = true; r.Switch.IsChecked = want; refreshing = false;
                 bool off = s.Phase == Phase.NoGame; r.Switch.IsEnabled = !off; r.Switch.Opacity = off ? 0.5 : 1;
                 bool bad = play && want && s.Failed[(int)r.Opt];
                 r.Label.Text = bad ? r.Name + " (not available)" : r.Name;

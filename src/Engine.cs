@@ -9,7 +9,7 @@ namespace SN2Trainer
     enum Opt
     {
         Health, Food, Water, Oxygen, Radiation, Temperature, ToolEnergy, FacilityPower,
-        InstantCraft, InstantBuild, FreeCraft, InstantScan, Inventory, Blueprints, Databank, FreezeTime, Speed
+        InstantCraft, InstantBuild, FreeCraft, InstantScan, Inventory, Blueprints, Databank, FreezeTime, Speed, TadpoleSpeed, ClearWater
     }
     enum Phase { NoGame, Connecting, Menu, Playing, Unsupported }
 
@@ -18,14 +18,16 @@ namespace SN2Trainer
     {
         public Phase Phase; public int Pid; public string Detail = "";
         public float Oxygen, MaxOxygen, Health, MaxHealth, Food, MaxFood, Water, MaxWater;
-        public bool[] Active = new bool[17];
-        public bool[] Failed = new bool[17];
+        public bool[] Active = new bool[Engine.Options];
+        public bool[] Failed = new bool[Engine.Options];
     }
 
     class Engine
     {
+        public static readonly int Options = Enum.GetValues(typeof(Opt)).Length;
         const string GameName = "Subnautica2-Win64-Shipping";
         const float Fast = 0.01f;           // seconds per craft or base piece while the instant options are on
+        const float CellFast = 0.00001f;    // seconds per cell of a base piece
         const float ScanFast = 100f;
         const int Slots = 100;
 
@@ -35,12 +37,13 @@ namespace SN2Trainer
             "UWEAbilitySystemComponent.BP_SetLooseGameplayTagCount", "UWEGameStateBase.AddGlobalTag", "UWEGameStateBase.RemoveGlobalTag",
             "UWEInventoryComponent.SetMaxItems", "UWEInventoryComponent.NumItems", "UWETimeOfDayComponent.SetTimeOfDay",
             "UWETimeOfDayComponent.FreezeTime", "UWEMechanicalSetComponent.SetScanSpeedScalar",
-            "UWEMovementSetComponent.SetBaseSwimSpeed", "UWEMovementSetComponent.SetBaseWalkSpeed" };
+            "UWEMovementSetComponent.SetBaseSwimSpeed", "UWEMovementSetComponent.SetBaseWalkSpeed",
+            "KismetSystemLibrary.ExecuteConsoleCommand", "KismetSystemLibrary.GetConsoleVariableIntValue" };
 
         // Set by the window, read by the worker.
-        public readonly bool[] Want = new bool[17];
+        public readonly bool[] Want = new bool[Engine.Options];
         public volatile int Hour = 12;
-        public volatile float SpeedFactor = 2f;
+        public volatile float SpeedFactor = 2f, TadpoleFactor = 2f;
         public volatile Status Status = new Status();
         public event Action<string> Notice;
 
@@ -50,8 +53,10 @@ namespace SN2Trainer
         Dictionary<string, uint> tags; Dictionary<string, ulong> funcs;
         readonly List<ulong> crafts = new List<ulong>(), builds = new List<ulong>();
 
+        readonly Dictionary<ulong, ulong> tadpoles = new Dictionary<ulong, ulong>();      // Tadpole -> its movement attributes
+        ulong tadpoleDefault, baseSettings, buildSettings, console;
         ulong state, pawn, asc, inv, mech, move, survivalSet, healthSet, movementSet, mechSet, config, clock;
-        readonly bool[] on = new bool[17];
+        readonly bool[] on = new bool[Engine.Options];
         int frozenHour; bool fresh; int pass; DateTime lastScan;
 
         public void Start() { worker = new Thread(Run) { IsBackground = true }; worker.Start(); }
@@ -113,6 +118,7 @@ namespace SN2Trainer
             var fn = new HashSet<string>(FuncNames.Select(f => f.Split('.')[1]));
             var f2 = new Dictionary<string, ulong>(); var recipes = new List<ulong>(); var forBuilding = new HashSet<ulong>();
             var kinds = new Dictionary<ulong, string>(); ulong eng = 0; int recipeOff = -1;
+            tadpoles.Clear(); tadpoleDefault = baseSettings = buildSettings = console = 0;
             foreach (ulong o in m.Objects())
             {
                 ulong c = m.ClassOf(o); string k;
@@ -124,6 +130,10 @@ namespace SN2Trainer
                 }
                 else if (k == "GameEngine") { if (!m.ObjName(o).StartsWith("Default__")) eng = o; }
                 else if (k == "UWECraftingRecipe") recipes.Add(o);
+                else if (k == "UWESculpturalBaseModuleSettings") baseSettings = o;
+                else if (k == "AutoSN2Settings") buildSettings = o;
+                else if (k == "KismetSystemLibrary") console = o;
+                else if (k == "BP_Tadpole_C") { if (m.ObjName(o).StartsWith("Default__")) tadpoleDefault = o; else tadpoles[o] = 0; }
                 else if (k == "SN2BuilderConstructActionData")
                 {
                     if (recipeOff < 0) recipeOff = m.Offset(o, "Recipe");
@@ -177,7 +187,11 @@ namespace SN2Trainer
         {
             ulong list = m.Field(m.Ref(world, "OwningGameInstance"), "LocalPlayers");
             if (list == 0 || m.I32(list + 8) < 1) return 0;
-            return m.Ref(m.Ref(m.U64(m.U64(list)), "PlayerController"), "AcknowledgedPawn");
+            ulong p = m.Ref(m.Ref(m.U64(m.U64(list)), "PlayerController"), "AcknowledgedPawn");
+            if (p == 0 || m.Offset(p, "Pilot") < 0) return p;
+            // In a vehicle: the character is its pilot. A Tadpole built after the last scan is noted here.
+            if (m.Offset(p, "CurrentChassis") >= 0 && !tadpoles.ContainsKey(p)) tadpoles[p] = 0;
+            return m.Ref(p, "Pilot");
         }
         void NewPawn(ulong p)
         {
@@ -222,7 +236,7 @@ namespace SN2Trainer
                 case Opt.FreeCraft: return Flag("CraftingSettings", "bEnableNoCost", 1);
                 case Opt.Databank: return Flag("StorySettings", "bUnlockAllDatabankEntries", 1);
                 case Opt.InstantCraft: return !again || Hurry(crafts);
-                case Opt.InstantBuild: return !again || Hurry(builds);
+                case Opt.InstantBuild: return !again || Hurry(builds) & HurryBase();
                 case Opt.InstantScan:
                     if (Val(mechSet, "ScanSpeedScalar") == ScanFast) return true;
                     return Call(mech, "UWEMechanicalSetComponent.SetScanSpeedScalar", F(ScanFast));
@@ -243,6 +257,8 @@ namespace SN2Trainer
                            Call(clock, "UWETimeOfDayComponent.SetTimeOfDay", F(frozenHour / 24f)) &
                            Call(clock, "UWETimeOfDayComponent.FreezeTime", new byte[] { 1 });
                 case Opt.Speed: return Speed(SpeedFactor, false);
+                case Opt.TadpoleSpeed: return TadpoleSpeed(TadpoleFactor);
+                case Opt.ClearWater: return !again || Fog(0);
             }
             return false;
         }
@@ -261,7 +277,7 @@ namespace SN2Trainer
                 case Opt.FreeCraft: return Flag("CraftingSettings", "bEnableNoCost", 0);
                 case Opt.Databank: return Flag("StorySettings", "bUnlockAllDatabankEntries", 0);
                 case Opt.InstantCraft: Unhurry(crafts); return true;
-                case Opt.InstantBuild: Unhurry(builds); return true;
+                case Opt.InstantBuild: Unhurry(builds); UnhurryBase(); return true;
                 case Opt.InstantScan: return Call(mech, "UWEMechanicalSetComponent.SetScanSpeedScalar", F(1));
                 case Opt.Inventory:
                     {
@@ -281,6 +297,8 @@ namespace SN2Trainer
                 case Opt.Blueprints: return !HasGlobalTag("Cheat.UnlockRecipes") || Call(state, "UWEGameStateBase.RemoveGlobalTag", TagArg("Cheat.UnlockRecipes"));
                 case Opt.FreezeTime: return Call(clock, "UWETimeOfDayComponent.FreezeTime", new byte[] { 0 });
                 case Opt.Speed: return Speed(1, true);
+                case Opt.TadpoleSpeed: return TadpoleSpeed(1);
+                case Opt.ClearWater: return Fog(1);
             }
             return true;
         }
@@ -376,6 +394,55 @@ namespace SN2Trainer
             return Math.Abs(b - target) < 0.5f || Call(move, setter, F(target));
         }
 
+        // The game's own setting for all fog, which is also what makes the water murky. Normal is 1; it is never saved.
+        bool Fog(int v)
+        {
+            if (FogNow() == v) return true;
+            return Call(console, "KismetSystemLibrary.ExecuteConsoleCommand", BitConverter.GetBytes(pawn), TextArg("r.Fog " + v)) && FogNow() == v;
+        }
+        int FogNow()
+        {
+            const string f = "KismetSystemLibrary.GetConsoleVariableIntValue"; int at;
+            var r = Run(f, console, TextArg("r.Fog"));
+            return r != null && m.Layout(funcs[f]).TryGetValue("ReturnValue", out at) && at >= 0 && at <= 0xFC ? BitConverter.ToInt32(r, at) : -1;
+        }
+        byte[] TextArg(string t)
+        {
+            m.Write(link.Text, System.Text.Encoding.Unicode.GetBytes(t + "\0"));
+            var b = new byte[16];
+            BitConverter.GetBytes(link.Text).CopyTo(b, 0); BitConverter.GetBytes(t.Length + 1).CopyTo(b, 8); BitConverter.GetBytes(t.Length + 1).CopyTo(b, 12);
+            return b;
+        }
+
+        // The game copies the Tadpole's speed attributes, which include its chassis, into the limits of its movement
+        // component. Only those limits are scaled, so the attributes always hold the normal speed to go back to.
+        bool TadpoleSpeed(float factor)
+        {
+            bool ok = true;
+            foreach (ulong t in tadpoles.Keys.ToList())
+            {
+                if (!m.IsLive(t) || m.Offset(t, "CurrentChassis") < 0) { tadpoles.Remove(t); continue; }
+                ulong set = tadpoles[t], limits = m.Ref(t, "CharacterMovement");
+                if (set == 0 || !m.IsLive(set)) tadpoles[t] = set = AttributeSet(m.Ref(t, "UWEAbilitySystemComponent"), "UWEMovementAttributeSet");
+                if (set == 0) continue;                  // still being set up
+                ok &= Limit(limits, "MaxSwimSpeed", Val(set, "MaxSwimSpeed") * factor) & Limit(limits, "MaxWalkSpeed", Val(set, "MaxWalkSpeed") * factor);
+                ulong climb = m.Field(m.Ref(tadpoleDefault, "CharacterMovement"), "MaxClimbSpeed");      // has no attribute
+                if (climb != 0) ok &= Limit(limits, "MaxClimbSpeed", m.F32(climb) * factor);
+            }
+            return ok;
+        }
+        bool Limit(ulong limits, string name, float v)
+        {
+            ulong f = m.Field(limits, name);
+            return f != 0 && v >= 0 && (Math.Abs(m.F32(f) - v) < 0.5f || m.WriteF(f, v));
+        }
+        ulong AttributeSet(ulong system, string type)
+        {
+            ulong list = m.Field(system, "SpawnedAttributes"); int n = list == 0 ? 0 : Math.Min(m.I32(list + 8), 64);
+            for (int i = 0; i < n; i++) { ulong a = m.U64(m.U64(list) + 8 * (ulong)i); if (a != 0 && m.ClassName(a) == type) return a; }
+            return 0;
+        }
+
         // Recipe times are shared data in memory, never saved. Originals go into a journal inside the
         // game process, so even a trainer that was killed can put them back next time.
         bool Hurry(List<ulong> list)
@@ -413,6 +480,41 @@ namespace SN2Trainer
             for (int i = 0; i < keep.Count; i++) { ulong a = link.Journal + 16 + (ulong)i * 16; m.Write(a, BitConverter.GetBytes(keep[i].Item1)); m.WriteF(a + 8, keep[i].Item2); }
             m.Write(link.Journal, BitConverter.GetBytes(keep.Count));
         }
-        void RestoreJournal() { Unhurry(null); }
+        void RestoreJournal() { Unhurry(null); UnhurryBase(); }
+
+        // Base pieces (rooms, hatches, ladders, docks) have no recipe time: each kind has a time per cell in the game's
+        // settings. Every build also ends with a short finishing step. Neither is saved.
+        bool HurryBase()
+        {
+            ulong map = m.Field(baseSettings, "BrushTypeSettings"), finish = m.Field(buildSettings, "ConstructSettings");
+            int cell = StructOffset("UWEBrushTypeSettings", "TimePerCell"), last = StructOffset("ConstructSettings", "ConstructFinishDuration");
+            if (map == 0 || finish == 0 || cell < 0 || last < 0) return false;
+            // A map item is its key (8 bytes), the settings, and 8 bytes of its own.
+            int count = m.I32(map + 8), item = 16 + m.I32(structs["UWEBrushTypeSettings"] + 0x58);
+            if (count < 1 || count > 200 || item < 24 || item > 0x1000) return false;
+            bool ok = Quick(finish + (ulong)last, Fast);
+            for (int i = 0; i < count; i++) ok &= Quick(m.U64(map) + (ulong)(i * item + 8 + cell), CellFast);
+            return ok;
+        }
+        bool Quick(ulong a, float fast)
+        {
+            float v = m.F32(a);
+            if (v >= 0 && v <= fast) return true;
+            int n = m.I32(link.BaseJournal);
+            if (!(v > 0 && v < 60) || n < 0 || n >= Link.BaseJournalMax) return false;      // not a time: leave it alone
+            ulong e = link.BaseJournal + 16 + (ulong)n * 16;
+            return m.Write(e, BitConverter.GetBytes(a)) && m.WriteF(e + 8, v) && m.WriteF(e + 12, fast) &&
+                   m.Write(link.BaseJournal, BitConverter.GetBytes(n + 1)) && m.WriteF(a, fast);
+        }
+        void UnhurryBase()
+        {
+            int n = Math.Min(Link.BaseJournalMax, Math.Max(0, m.I32(link.BaseJournal)));
+            for (int i = 0; i < n; i++)
+            {
+                ulong e = link.BaseJournal + 16 + (ulong)i * 16, a = m.U64(e);
+                if (m.F32(a) == m.F32(e + 12)) m.WriteF(a, m.F32(e + 8));       // only where our own value still stands
+            }
+            m.Write(link.BaseJournal, new byte[4]);
+        }
     }
 }
